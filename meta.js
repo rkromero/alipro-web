@@ -1,6 +1,6 @@
 /* =========================================================================
    ALIPRO — Píxel de Meta + API de Conversiones
-   Conjunto de datos (dataset): 1397588482338338  ·  Administrador de eventos → "Alipro"
+   Conjunto de datos (dataset): 2052368965371220  ·  Administrador de eventos → "Alipro" (negocio Compania de Alfajores, cuenta publicitaria ALIPRO 1998878644166725). Reemplaza al dataset viejo 1397588482338338 desde el 25/08/2026.
 
    Qué hace este archivo:
      1) Carga el código base del Píxel y dispara PageView.
@@ -16,7 +16,7 @@
 (function () {
   'use strict';
 
-  var PIXEL_ID = '1397588482338338';
+  var PIXEL_ID = '2052368965371220';
   var CAPI_URL = '/api/capi';
 
   /* ---------------- 1) Código base del Píxel (snippet oficial de Meta) ---- */

@@ -2,7 +2,7 @@
    ALIPRO — API de Conversiones de Meta (función serverless de Vercel)
 
    Ruta pública: POST https://<tu-dominio>/api/capi
-   Conjunto de datos: 1397588482338338
+   Conjunto de datos: 2052368965371220
 
    El navegador manda acá el mismo evento que ya disparó el Píxel, con el
    mismo event_id. Este archivo agrega lo que el navegador no puede dar de
@@ -11,7 +11,7 @@
 
    Variables de entorno a cargar en Vercel (Settings → Environment Variables):
      META_CAPI_TOKEN        (obligatoria) token de acceso del conjunto de datos
-     META_PIXEL_ID          (opcional)    por defecto 1397588482338338
+     META_PIXEL_ID          (opcional)    por defecto 2052368965371220
      META_TEST_EVENT_CODE   (opcional)    solo mientras probás en "Eventos de prueba"
      META_API_VERSION       (opcional)    por defecto v24.0
 
@@ -20,7 +20,7 @@
 
 const crypto = require('crypto');
 
-const PIXEL_ID    = process.env.META_PIXEL_ID || '1397588482338338';
+const PIXEL_ID    = process.env.META_PIXEL_ID || '2052368965371220';
 const TOKEN       = process.env.META_CAPI_TOKEN || '';
 const TEST_CODE   = process.env.META_TEST_EVENT_CODE || '';
 const API_VERSION = process.env.META_API_VERSION || 'v24.0';
