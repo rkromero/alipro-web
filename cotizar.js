@@ -33,7 +33,7 @@
    3) PAGINA_GRACIAS: URL limpia de gracias.html. Dejar vacío ("") si preferís el mensaje en la misma página. */
 const CRM_ENDPOINT   = "https://mimibot-production-1c38.up.railway.app/api/leads/intake"; // CRM ALIPRO
 const EMAIL_DESTINO  = "contacto@alipro.com.ar";  // fallback por mail si el endpoint falla
-const WHATSAPP       = "5491100000000";           // formato internacional sin + ni espacios
+const WHATSAPP       = "5491178243412";           // formato internacional sin + ni espacios
 const PAGINA_GRACIAS = "/gracias";                // objetivo de conversión para analytics
 
 /* =========================================================================
@@ -106,7 +106,7 @@ function markup(cfg){
 '<p class="slede">Menos de un minuto. Te respondemos dentro de las 72 hs hábiles, sin compromiso.</p>\n' +
 '<div class="fdatos">\n' +
 '<div><b>Email</b> · [contacto@alipro.com.ar]</div>\n' +
-'<div><b>WhatsApp</b> · [+54 9 XXX XXX-XXXX]</div>\n' +
+'<div><b>WhatsApp</b> · <a href="https://wa.me/5491178243412" target="_blank" rel="noopener">+54 9 11 7824-3412</a></div>\n' +
 '<div><b>Planta</b> · [Ciudad, Provincia]</div>\n' +
 '</div>\n' +
 '</div>\n' +
