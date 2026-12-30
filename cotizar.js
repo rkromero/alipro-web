@@ -125,9 +125,9 @@ function markup(cfg){
 '<h2 class="stitle">' + esc(cfg.titulo) + '</h2>\n' +
 '<p class="slede">Menos de un minuto. Te respondemos dentro de las 72 hs hábiles, sin compromiso.</p>\n' +
 '<div class="fdatos">\n' +
-'<div><b>Email</b> · [contacto@alipro.com.ar]</div>\n' +
+'<div><b>Email</b> · contacto@alipro.com.ar</div>\n' +
 '<div><b>WhatsApp</b> · <a href="https://wa.me/5491178243412" target="_blank" rel="noopener">+54 9 11 7824-3412</a></div>\n' +
-'<div><b>Planta</b> · [Ciudad, Provincia]</div>\n' +
+'<div><b>Planta</b> · Mataderos, Buenos Aires, Argentina</div>\n' +
 '</div>\n' +
 '</div>\n' +
 '<form id="cotform" novalidate>\n' +
