@@ -38,6 +38,10 @@ h1{font-size:30px;font-weight:700;margin-bottom:14px}
 .paso span{display:block;color:var(--gris);font-size:14px}
 .prio{background:#FDECEE;border-left:3px solid var(--rojo);padding:14px 18px;border-radius:0 6px 6px 0;font-size:14px;margin-bottom:26px}
 .prio b{font-family:'Montserrat',Arial,sans-serif}
+.agenda{border:1.5px solid var(--rojo);border-radius:10px;padding:22px;margin-bottom:30px}
+.agenda[hidden]{display:none}
+.agenda h2{font-size:19px;margin-bottom:8px}
+.agenda p{font-size:15px;color:var(--gris);margin-bottom:16px}
 .btns{display:flex;gap:12px;flex-wrap:wrap}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--rojo);color:#fff !important;font-family:'Montserrat',Arial,sans-serif;font-weight:700;font-size:15px;padding:14px 24px;border-radius:6px;text-decoration:none;min-height:48px;transition:background .15s}
 .btn:hover{background:var(--rojo-osc)}
@@ -65,9 +69,14 @@ src="https://www.facebook.com/tr?id=2052368965371220&ev=PageView&noscript=1"/></
 <div class="tick"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="4 12.5 9.5 18 20 6.5"/></svg></div>
 <span class="kicker">Consulta recibida</span>
 <h1>Listo. Ya está en nuestra mesa.</h1>
-<p class="lead">Nos llegó tu pedido de cotización con todos los datos de producción. No hace falta que hagas nada más.</p>
+<p class="lead" id="lead">Nos llegó tu pedido de cotización con todos los datos de producción. No hace falta que hagas nada más.</p>
 
 <div class="prio" id="prio" hidden></div>
+<div class="agenda" id="agenda" hidden>
+<h2>Agendá una reunión con nosotros</h2>
+<p>20 minutos por Google Meet para ver tu proyecto. Elegí el día y el horario que te queden bien.</p>
+<a class="btn" id="agbtn" href="https://calendly.com/contacto-alipro/reunion" target="_blank" rel="noopener">Elegir horario</a>
+</div>
 
 <div class="pasos">
 <h2>Qué pasa ahora</h2>
@@ -101,6 +110,23 @@ const textos = {
   C: '<b>Gracias por escribirnos.</b> Vamos a revisar si podemos acompañarte en esta etapa y te respondemos igual, sea que sí o que no.'
 };
 if (g && textos[g]) { prio.innerHTML = textos[g]; prio.hidden = false; }
+
+/* Agenda: solo para quien contestó que ya cuenta con la inversión (ver cotizar.js). */
+if (new URLSearchParams(location.search).get('ag') === '1') {
+  document.getElementById('agenda').hidden = false;
+  prio.hidden = true;
+  document.getElementById('lead').textContent = 'Nos llegó tu pedido de cotización. El próximo paso es elegir un horario para que lo veamos juntos.';
+  document.getElementById('wabtn').classList.add('ghost');
+  try {
+    const d = JSON.parse(sessionStorage.getItem('alipro_agenda') || 'null');
+    if (d) {
+      /* a1 y a2 = preguntas de Calendly EN ESTE ORDEN: 1) producto y cantidad, 2) WhatsApp.
+         Si se cambian allá, cambiarlas acá. */
+      const q = new URLSearchParams({ name: d.nombre, email: d.email, a1: d.proyecto, a2: d.whatsapp });
+      document.getElementById('agbtn').href += '?' + q.toString().replace(/\+/g, '%20');
+    }
+  } catch (e) { /* la agenda funciona igual, sin datos completados */ }
+}
 </script>
 </body>
 </html>

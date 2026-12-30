@@ -48,6 +48,10 @@ const SCORE = {
   situacion:{"Tiene CUIT y marca registrada":2, "Tiene CUIT, marca en trámite o sin registrar":1, "Todavía no tiene CUIT":0},
   canal:    {"Retail y supermercados":2, "Distribución mayorista":2, "Gastronomía, cafetería u hotelería":1, "Local o tienda propia":1, "E-commerce":1, "Todavía no lo defino":0}
 };
+/* Filtro de inversión: NO suma puntos (el puntaje tiene que seguir igual al del CRM).
+   Solo decide a quién se le ofrece agendar una reunión en la página de gracias. */
+const INVERSION_SI = "Sí, ya lo tengo";
+const habilitaAgenda = data => data.inversionEstimada === INVERSION_SI;
 const gradeOf = s => s >= 10 ? "A" : (s >= 6 ? "B" : "C");   // máximo 14
 
 /* ========================= configuración por página ========================= */
@@ -150,6 +154,14 @@ campoProducto(cfg) + '\n' +
 '<div class="err">Confirmá que entendés la inversión inicial, o elegí film cristal.</div>\n' +
 '</div>\n' +
 '\n' +
+'<div class="fld" data-req="inversion" id="fldinversion"><label>Crear tu marca con envase impreso requiere una inversión inicial de unos $3.000.000. ¿Contás con ese monto? *</label>\n' +
+'<p class="moq">Si no, igual podés arrancar con <b>film cristal</b>, sin esa inversión.</p>\n' +
+'<div class="pills col1" role="radiogroup" aria-label="Inversión inicial disponible">\n' +
+'<label><input type="radio" name="inversion" value="Sí, ya lo tengo"><span>Sí, ya lo tengo</span></label>\n' +
+'<label><input type="radio" name="inversion" value="Lo tendría en 1 a 3 meses"><span>Lo tendría en 1 a 3 meses</span></label>\n' +
+'<label><input type="radio" name="inversion" value="No por ahora"><span>No por ahora</span></label>\n' +
+'</div><div class="err">Elegí una opción para seguir.</div></div>\n' +
+'\n' +
 '<div class="fld" data-req="plazo"><label>¿Cuándo querés empezar a producir? *</label>\n' +
 '<div class="pills" role="radiogroup" aria-label="Plazo estimado">\n' +
 '<label><input type="radio" name="plazo" value="Ya, tengo todo listo"><span>Ya, tengo todo listo</span></label>\n' +
@@ -239,11 +251,15 @@ function comportamiento(sec, cfg){
   const notaChico  = document.getElementById('notachico');
   const optBobina  = f.querySelector('[name=packaging][value="Bobina impresa con su marca"]');
   const wrapBobina = optBobina.closest('label');
+  const fldInversion = document.getElementById('fldinversion');
   function aplicarReglaVolumen(){
     const chico = marcado('cantidad') === '300 a 1.000 u./mes';
     optBobina.disabled = chico;
     wrapBobina.classList.toggle('off', chico);
     notaChico.hidden = !chico;
+    /* con menos de 1.000 u. no hay envase impreso: la pregunta de inversión no aplica */
+    fldInversion.hidden = chico;
+    if(chico) f.querySelectorAll('[name=inversion]').forEach(el => { el.checked = false; });
     if(chico && optBobina.checked){
       optBobina.checked = false;
       aviso.hidden = true;
@@ -262,6 +278,7 @@ function comportamiento(sec, cfg){
       else     marcar(f.producto, !f.producto.value);
       marcar(f.querySelector('[name=cantidad]'),  !marcado('cantidad'));
       marcar(f.querySelector('[name=packaging]'), !marcado('packaging'));
+      if(!fldInversion.hidden) marcar(f.querySelector('[name=inversion]'), !marcado('inversion'));
       marcar(f.querySelector('[name=plazo]'),     !marcado('plazo'));
       marcar(f.canal, !f.canal.value);
       // si eligió bobina impresa, tiene que confirmar que entiende la inversión
@@ -383,8 +400,17 @@ function comportamiento(sec, cfg){
     if(PAGINA_GRACIAS){
       /* 400 ms de aire para que el Píxel y la API de Conversiones alcancen a
          salir antes de que el navegador abandone la página. */
+      const agenda = habilitaAgenda(data);
+      /* Los datos para completar la agenda van por sessionStorage, nunca en la URL. */
+      try{
+        if(agenda) sessionStorage.setItem('alipro_agenda', JSON.stringify({
+          nombre: data.nombre, email: data.email, whatsapp: data.whatsapp,
+          proyecto: data.producto + ', ' + data.cantidad
+        }));
+        else sessionStorage.removeItem('alipro_agenda');
+      }catch(e){ /* sin sessionStorage la agenda se abre vacía */ }
       setTimeout(function(){
-        location.href = PAGINA_GRACIAS + '?g=' + encodeURIComponent(data.lead_grade || '');
+        location.href = PAGINA_GRACIAS + '?g=' + encodeURIComponent(data.lead_grade || '') + (agenda ? '&ag=1' : '');
       }, 400);
       return;
     }
@@ -411,6 +437,7 @@ function comportamiento(sec, cfg){
       provincia: f.provincia.value, producto: productoElegido(),
       cantidad, plazo, canal, situacion, packaging,
       acepta_inversion_bobina: f.acepta_bobina.checked ? 'Sí' : 'No corresponde',
+      inversionEstimada: marcado('inversion') || 'No corresponde',
       segmento: hidSeg.value || 'Sin segmento',
       mensaje: f.msj.value.trim(), origen: ORIGEN,
       pagina: location.pathname, fecha: new Date().toISOString()
@@ -442,6 +469,7 @@ function comportamiento(sec, cfg){
       '\n\nProducto: ' + data.producto + '\nVolumen mensual: ' + cantidad +
       '\nPackaging: ' + packaging +
       '\nAcepta la inversión en bobina: ' + data.acepta_inversion_bobina +
+      '\nCuenta con la inversión inicial: ' + data.inversionEstimada +
       '\nPlazo: ' + plazo + '\nCanal de venta: ' + canal + '\nSituación: ' + situacion +
       '\nSegmento: ' + data.segmento +
       '\n\nMensaje: ' + (data.mensaje || '—')
