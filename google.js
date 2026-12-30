@@ -43,8 +43,12 @@
     var s = document.createElement('script');
     s.async = true;
     s.src = 'https://www.googletagmanager.com/gtag/js?id=' + ADS_ID;
-    var primero = document.getElementsByTagName('script')[0];
-    primero.parentNode.insertBefore(s, primero);
+    var insertar = function () {
+      var primero = document.getElementsByTagName('script')[0];
+      primero.parentNode.insertBefore(s, primero);
+    };
+    /* Espera a que cargue la página (ver alCargarTodo en meta.js); dataLayer guarda todo mientras tanto. */
+    if (typeof window.alCargarTodo === 'function') window.alCargarTodo(insertar); else insertar();
     gtag('js', new Date());
     gtag('config', ADS_ID, { allow_enhanced_conversions: true });
     gtag('config', GA4_ID);   /* Google Analytics 4: dispara page_view en cada pagina */

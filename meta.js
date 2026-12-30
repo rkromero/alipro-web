@@ -19,11 +19,32 @@
   var PIXEL_ID = '2052368965371220';
   var CAPI_URL = '/api/capi';
 
+  /* ---------------- 0) Las librerías pesadas esperan a que la página cargue */
+  /* fbevents.js y gtag.js pesan juntas más que toda la página. Se piden recién
+     cuando terminó de cargar, con el primer toque/scroll o a los 4 s: lo que
+     pase primero. No se pierde ningún evento: mientras tanto fbq y gtag los
+     guardan en su cola, y la copia por /api/capi sale en el momento.
+     google.js también la usa. */
+  window.alCargarTodo = function (fn) {
+    var hecho = false, senales = ['pointerdown', 'touchstart', 'keydown', 'scroll'];
+    function ir() {
+      if (hecho) return;
+      hecho = true;
+      senales.forEach(function (s) { window.removeEventListener(s, ir, true); });
+      try { fn(); } catch (e) {}
+    }
+    if (document.readyState === 'complete') { ir(); return; }
+    senales.forEach(function (s) { window.addEventListener(s, ir, { capture: true, passive: true }); });
+    window.addEventListener('load', function () { setTimeout(ir, 0); });
+    setTimeout(ir, 4000);
+  };
+
   /* ---------------- 1) Código base del Píxel (snippet oficial de Meta) ---- */
+  /* Único cambio sobre el snippet: el <script> se inserta con alCargarTodo. */
   !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
   n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
   n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
-  t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}
+  t.src=v;window.alCargarTodo(function(){s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)})}
   (window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
 
   try { fbq('init', PIXEL_ID); } catch (e) {}
@@ -88,8 +109,8 @@
   } catch (e) {}
 
   /* ---------------- 6 y 7) Eventos que necesitan el DOM armado ------------ */
-  /* El Píxel se carga en el <head> para que PageView salga lo antes posible,
-     así que estas dos partes esperan a que el body exista. */
+  /* Este archivo va con defer en el <head>; si alguna página lo cargara sin
+     defer, estas dos partes esperan igual a que el body exista. */
   function alCargarElDOM() {
     /* ---------------- 6) ViewContent: llegaron a "Primer Lote" -------------- */
     /* No es un scroll cualquiera: #primerlote es la oferta de entrada. Que la
