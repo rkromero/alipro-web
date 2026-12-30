@@ -45,14 +45,30 @@ const SCORE = {
   cantidad: {"Más de 30.000 u./mes":4, "10.000 a 30.000 u./mes":3, "3.000 a 10.000 u./mes":2, "1.000 a 3.000 u./mes":1, "300 a 1.000 u./mes":0},
   plazo:    {"Ya, tengo todo listo":3, "En 1 a 3 meses":2, "En más de 3 meses":1, "Estoy explorando la idea":0},
   packaging:{"Bobina impresa con su marca":3, "Film cristal (sin impresión)":1},
-  situacion:{"Tiene CUIT y marca registrada":2, "Tiene CUIT, marca en trámite o sin registrar":1, "Todavía no tiene CUIT":0},
-  canal:    {"Retail y supermercados":2, "Distribución mayorista":2, "Gastronomía, cafetería u hotelería":1, "Local o tienda propia":1, "E-commerce":1, "Todavía no lo defino":0}
+  situacion:{"Tiene CUIT y marca registrada":2, "Tiene CUIT, marca en trámite o sin registrar":1, "Todavía no tiene CUIT":0}
 };
-/* Filtro de inversión: NO suma puntos (el puntaje tiene que seguir igual al del CRM).
-   Solo decide a quién se le ofrece agendar una reunión en la página de gracias. */
-const INVERSION_SI = "Sí, ya lo tengo";
-const habilitaAgenda = data => data.inversionEstimada === INVERSION_SI;
-const gradeOf = s => s >= 10 ? "A" : (s >= 6 ? "B" : "C");   // máximo 14
+/* La pregunta "¿Contás con ese monto?" (inversionEstimada) no suma puntos: es un dato para el CRM.
+
+   Prueba "bot o reunión": entran en un sorteo 50/50 quienes aceptan la inversión en
+   bobina y piden 3.000 unidades o más por mes.
+   'reunion' ve la agenda en /gracias y el bot no le escribe; 'bot' sigue como siempre.
+   El resto va al bot, fuera del sorteo.
+   El resultado queda guardado en el navegador para que reenviar el formulario
+   no cambie de camino. El CRM usa estos valores: no renombrarlos. */
+const VOLUMEN_SORTEO = ["3.000 a 10.000 u./mes", "10.000 a 30.000 u./mes", "Más de 30.000 u./mes"];
+const entraEnSorteo = data => data.acepta_inversion_bobina === 'Sí' && VOLUMEN_SORTEO.includes(data.cantidad);
+
+function sortearCamino(data){
+  if(!entraEnSorteo(data)) return { camino: 'bot', sorteo: 'No' };
+  let camino = null;
+  try{ camino = localStorage.getItem('alipro_camino'); }catch(e){ /* sin localStorage se sortea de nuevo */ }
+  if(camino !== 'bot' && camino !== 'reunion'){
+    camino = Math.random() < 0.5 ? 'reunion' : 'bot';
+    try{ localStorage.setItem('alipro_camino', camino); }catch(e){ /* idem */ }
+  }
+  return { camino, sorteo: 'Sí' };
+}
+const gradeOf = s => s >= 9 ? "A" : (s >= 5 ? "B" : "C");   // máximo 12
 
 /* ========================= configuración por página ========================= */
 const esc = v => String(v == null ? '' : v)
@@ -170,17 +186,6 @@ campoProducto(cfg) + '\n' +
 '<label><input type="radio" name="plazo" value="Estoy explorando la idea"><span>Estoy explorando</span></label>\n' +
 '</div><div class="err">Contanos en qué plazo querés arrancar.</div></div>\n' +
 '\n' +
-'<div class="fld"><label for="canal">¿Dónde vas a vender? *</label>\n' +
-'<select id="canal" name="canal" required>\n' +
-'<option value="" disabled selected>Elegí una opción</option>\n' +
-'<option>Retail y supermercados</option>\n' +
-'<option>Distribución mayorista</option>\n' +
-'<option>Local o tienda propia</option>\n' +
-'<option>Gastronomía, cafetería u hotelería</option>\n' +
-'<option>E-commerce</option>\n' +
-'<option>Todavía no lo defino</option>\n' +
-'</select><div class="err">Elegí tu canal de venta.</div></div>\n' +
-'\n' +
 '<button class="btn fsubmit" type="button" id="next1">Continuar →</button>\n' +
 '<div class="fnote">Paso 1 de 2 · Todavía no te pedimos datos personales.</div>\n' +
 '</div>\n' +
@@ -280,7 +285,6 @@ function comportamiento(sec, cfg){
       marcar(f.querySelector('[name=packaging]'), !marcado('packaging'));
       if(!fldInversion.hidden) marcar(f.querySelector('[name=inversion]'), !marcado('inversion'));
       marcar(f.querySelector('[name=plazo]'),     !marcado('plazo'));
-      marcar(f.canal, !f.canal.value);
       // si eligió bobina impresa, tiene que confirmar que entiende la inversión
       const faltaOK = marcado('packaging') === 'Bobina impresa con su marca' && !f.acepta_bobina.checked;
       aviso.classList.toggle('bad', faltaOK);
@@ -394,18 +398,18 @@ function comportamiento(sec, cfg){
     }catch(e){ /* medir nunca puede romper el envío */ }
   }
 
-  function exito(data){
+  function exito(data, leadId){
     avisarAnalytics(data);
     f.reset();
     if(PAGINA_GRACIAS){
       /* 400 ms de aire para que el Píxel y la API de Conversiones alcancen a
          salir antes de que el navegador abandone la página. */
-      const agenda = habilitaAgenda(data);
+      const agenda = data.camino === 'reunion';
       /* Los datos para completar la agenda van por sessionStorage, nunca en la URL. */
       try{
         if(agenda) sessionStorage.setItem('alipro_agenda', JSON.stringify({
           nombre: data.nombre, email: data.email, whatsapp: data.whatsapp,
-          proyecto: data.producto + ', ' + data.cantidad
+          proyecto: data.producto + ', ' + data.cantidad, lead: leadId || ''
         }));
         else sessionStorage.removeItem('alipro_agenda');
       }catch(e){ /* sin sessionStorage la agenda se abre vacía */ }
@@ -426,22 +430,24 @@ function comportamiento(sec, cfg){
 
     const variante = fijo ? marcado('variante') : '';
     const cantidad = marcado('cantidad'), plazo = marcado('plazo'), situacion = marcado('situacion');
-    const packaging = marcado('packaging'), canal = f.canal.value;
+    const packaging = marcado('packaging');
     const score = (SCORE.cantidad[cantidad]||0) + (SCORE.plazo[plazo]||0) + (SCORE.packaging[packaging]||0)
-                + (SCORE.situacion[situacion]||0) + (SCORE.canal[canal]||0);
+                + (SCORE.situacion[situacion]||0);
 
     const data = {
       lead_grade: gradeOf(score), lead_score: score,
       nombre: f.nombre.value.trim(), empresa: f.empresa.value.trim(),
       whatsapp: f.wa.value.trim(), email: f.email.value.trim(),
       provincia: f.provincia.value, producto: productoElegido(),
-      cantidad, plazo, canal, situacion, packaging,
+      cantidad, plazo, situacion, packaging,
       acepta_inversion_bobina: f.acepta_bobina.checked ? 'Sí' : 'No corresponde',
       inversionEstimada: marcado('inversion') || 'No corresponde',
       segmento: hidSeg.value || 'Sin segmento',
       mensaje: f.msj.value.trim(), origen: ORIGEN,
       pagina: location.pathname, fecha: new Date().toISOString()
     };
+
+    Object.assign(data, sortearCamino(data));
 
     const btn = f.querySelector('button[type=submit]');
     btn.disabled = true; btn.textContent = 'Enviando…';
@@ -456,7 +462,10 @@ function comportamiento(sec, cfg){
           method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
           body: JSON.stringify(data)
         });
-        if(r.ok){ exito(data); return; }
+        if(r.ok){
+          const resp = await r.json().catch(() => null);
+          exito(data, resp && resp.leadId); return;
+        }
         throw new Error('HTTP ' + r.status);
       }catch(err){ /* si falla, cae al mailto de abajo: nunca se pierde un lead */ }
     }
@@ -470,7 +479,7 @@ function comportamiento(sec, cfg){
       '\nPackaging: ' + packaging +
       '\nAcepta la inversión en bobina: ' + data.acepta_inversion_bobina +
       '\nCuenta con la inversión inicial: ' + data.inversionEstimada +
-      '\nPlazo: ' + plazo + '\nCanal de venta: ' + canal + '\nSituación: ' + situacion +
+      '\nPlazo: ' + plazo + '\nSituación: ' + situacion +
       '\nSegmento: ' + data.segmento +
       '\n\nMensaje: ' + (data.mensaje || '—')
     );
