@@ -47,16 +47,17 @@ const SCORE = {
   packaging:{"Bobina impresa con su marca":3, "Film cristal (sin impresión)":1},
   situacion:{"Tiene CUIT y marca registrada":2, "Tiene CUIT, marca en trámite o sin registrar":1, "Todavía no tiene CUIT":0}
 };
-/* La pregunta "¿Contás con ese monto?" (inversionEstimada) no suma puntos: es un dato para el CRM.
+/* La pregunta "¿Contás con ese monto?" (inversionEstimada) no suma puntos: solo filtra el sorteo.
 
    Prueba "bot o reunión": entran en un sorteo 50/50 quienes aceptan la inversión en
-   bobina y piden 3.000 unidades o más por mes.
+   bobina, ya tienen el monto y piden 3.000 unidades o más por mes.
    'reunion' ve la agenda en /gracias y el bot no le escribe; 'bot' sigue como siempre.
    El resto va al bot, fuera del sorteo.
    El resultado queda guardado en el navegador para que reenviar el formulario
    no cambie de camino. El CRM usa estos valores: no renombrarlos. */
 const VOLUMEN_SORTEO = ["3.000 a 10.000 u./mes", "10.000 a 30.000 u./mes", "Más de 30.000 u./mes"];
-const entraEnSorteo = data => data.acepta_inversion_bobina === 'Sí' && VOLUMEN_SORTEO.includes(data.cantidad);
+const entraEnSorteo = data => data.acepta_inversion_bobina === 'Sí' &&
+  data.inversionEstimada === 'Sí, ya lo tengo' && VOLUMEN_SORTEO.includes(data.cantidad);
 
 function sortearCamino(data){
   if(!entraEnSorteo(data)) return { camino: 'bot', sorteo: 'No' };
