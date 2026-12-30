@@ -45,10 +45,9 @@ const SCORE = {
   cantidad: {"Más de 30.000 u./mes":4, "10.000 a 30.000 u./mes":3, "3.000 a 10.000 u./mes":2, "1.000 a 3.000 u./mes":1, "300 a 1.000 u./mes":0},
   plazo:    {"Ya, tengo todo listo":3, "En 1 a 3 meses":2, "En más de 3 meses":1, "Estoy explorando la idea":0},
   packaging:{"Bobina impresa con su marca":3, "Film cristal (sin impresión)":1},
-  situacion:{"Tiene CUIT y marca registrada":2, "Tiene CUIT, marca en trámite o sin registrar":1, "Todavía no tiene CUIT":0},
-  canal:    {"Retail y supermercados":2, "Distribución mayorista":2, "Gastronomía, cafetería u hotelería":1, "Local o tienda propia":1, "E-commerce":1, "Todavía no lo defino":0}
+  situacion:{"Tiene CUIT y marca registrada":2, "Tiene CUIT, marca en trámite o sin registrar":1, "Todavía no tiene CUIT":0}
 };
-const gradeOf = s => s >= 10 ? "A" : (s >= 6 ? "B" : "C");   // máximo 14
+const gradeOf = s => s >= 9 ? "A" : (s >= 5 ? "B" : "C");   // máximo 12
 
 /* ========================= configuración por página ========================= */
 const esc = v => String(v == null ? '' : v)
@@ -158,17 +157,6 @@ campoProducto(cfg) + '\n' +
 '<label><input type="radio" name="plazo" value="Estoy explorando la idea"><span>Estoy explorando</span></label>\n' +
 '</div><div class="err">Contanos en qué plazo querés arrancar.</div></div>\n' +
 '\n' +
-'<div class="fld"><label for="canal">¿Dónde vas a vender? *</label>\n' +
-'<select id="canal" name="canal" required>\n' +
-'<option value="" disabled selected>Elegí una opción</option>\n' +
-'<option>Retail y supermercados</option>\n' +
-'<option>Distribución mayorista</option>\n' +
-'<option>Local o tienda propia</option>\n' +
-'<option>Gastronomía, cafetería u hotelería</option>\n' +
-'<option>E-commerce</option>\n' +
-'<option>Todavía no lo defino</option>\n' +
-'</select><div class="err">Elegí tu canal de venta.</div></div>\n' +
-'\n' +
 '<button class="btn fsubmit" type="button" id="next1">Continuar →</button>\n' +
 '<div class="fnote">Paso 1 de 2 · Todavía no te pedimos datos personales.</div>\n' +
 '</div>\n' +
@@ -263,7 +251,6 @@ function comportamiento(sec, cfg){
       marcar(f.querySelector('[name=cantidad]'),  !marcado('cantidad'));
       marcar(f.querySelector('[name=packaging]'), !marcado('packaging'));
       marcar(f.querySelector('[name=plazo]'),     !marcado('plazo'));
-      marcar(f.canal, !f.canal.value);
       // si eligió bobina impresa, tiene que confirmar que entiende la inversión
       const faltaOK = marcado('packaging') === 'Bobina impresa con su marca' && !f.acepta_bobina.checked;
       aviso.classList.toggle('bad', faltaOK);
@@ -400,16 +387,16 @@ function comportamiento(sec, cfg){
 
     const variante = fijo ? marcado('variante') : '';
     const cantidad = marcado('cantidad'), plazo = marcado('plazo'), situacion = marcado('situacion');
-    const packaging = marcado('packaging'), canal = f.canal.value;
+    const packaging = marcado('packaging');
     const score = (SCORE.cantidad[cantidad]||0) + (SCORE.plazo[plazo]||0) + (SCORE.packaging[packaging]||0)
-                + (SCORE.situacion[situacion]||0) + (SCORE.canal[canal]||0);
+                + (SCORE.situacion[situacion]||0);
 
     const data = {
       lead_grade: gradeOf(score), lead_score: score,
       nombre: f.nombre.value.trim(), empresa: f.empresa.value.trim(),
       whatsapp: f.wa.value.trim(), email: f.email.value.trim(),
       provincia: f.provincia.value, producto: productoElegido(),
-      cantidad, plazo, canal, situacion, packaging,
+      cantidad, plazo, situacion, packaging,
       acepta_inversion_bobina: f.acepta_bobina.checked ? 'Sí' : 'No corresponde',
       segmento: hidSeg.value || 'Sin segmento',
       mensaje: f.msj.value.trim(), origen: ORIGEN,
@@ -442,7 +429,7 @@ function comportamiento(sec, cfg){
       '\n\nProducto: ' + data.producto + '\nVolumen mensual: ' + cantidad +
       '\nPackaging: ' + packaging +
       '\nAcepta la inversión en bobina: ' + data.acepta_inversion_bobina +
-      '\nPlazo: ' + plazo + '\nCanal de venta: ' + canal + '\nSituación: ' + situacion +
+      '\nPlazo: ' + plazo + '\nSituación: ' + situacion +
       '\nSegmento: ' + data.segmento +
       '\n\nMensaje: ' + (data.mensaje || '—')
     );
