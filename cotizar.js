@@ -37,8 +37,8 @@ const WHATSAPP       = "5491178243412";           // formato internacional sin +
 const PAGINA_GRACIAS = "/gracias";                // objetivo de conversión para analytics
 
 /* =========================================================================
-   SCORING — cuánto suma cada respuesta. Máximo 14 puntos.
-   A = 10 a 14  ·  B = 6 a 9  ·  C = 0 a 5
+   SCORING — cuánto suma cada respuesta. Máximo 12 puntos.
+   A = 9 a 12  ·  B = 5 a 8  ·  C = 0 a 4
    Esta tabla vive SOLO acá y debe ser IDÉNTICA a la del CRM.
    ========================================================================= */
 const SCORE = {
@@ -525,7 +525,7 @@ function comportamiento(sec, cfg){
     avisarAnalytics(data);
     const cuerpo = encodeURIComponent(
       (fijo ? 'Nueva consulta desde la landing de ' + plural(cfg.producto) + '\n' : 'Nueva consulta desde la web ALIPRO\n') +
-      '\n[' + data.lead_grade + '] Puntaje de calificación: ' + score + '/10' +
+      '\n[' + data.lead_grade + '] Puntaje de calificación: ' + score + '/12' +
       '\n\nNombre: ' + data.nombre + '\nEmpresa/marca: ' + data.empresa +
       '\nWhatsApp: ' + data.whatsapp + '\nEmail: ' + data.email + '\nProvincia: ' + data.provincia +
       '\n\nProducto: ' + data.producto + '\nVolumen mensual: ' + cantidad +
