@@ -461,8 +461,7 @@ function comportamiento(sec, cfg){
       /* Los datos para completar la agenda van por sessionStorage, nunca en la URL. */
       try{
         if(agenda) sessionStorage.setItem('alipro_agenda', JSON.stringify({
-          nombre: data.nombre, email: data.email, whatsapp: data.whatsapp,
-          proyecto: data.producto + ', ' + data.cantidad, lead: leadId || ''
+          nombre: data.nombre, email: data.email, lead: leadId || ''
         }));
         else sessionStorage.removeItem('alipro_agenda');
       }catch(e){ /* sin sessionStorage la agenda se abre vacía */ }

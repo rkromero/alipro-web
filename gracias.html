@@ -120,10 +120,9 @@ if (new URLSearchParams(location.search).get('ag') === '1') {
   try {
     const d = JSON.parse(sessionStorage.getItem('alipro_agenda') || 'null');
     if (d) {
-      /* a1 y a2 = preguntas de Calendly EN ESTE ORDEN: 1) producto y cantidad, 2) WhatsApp.
-         Si se cambian allá, cambiarlas acá. */
-      const q = new URLSearchParams({ name: d.nombre, email: d.email, a1: d.proyecto, a2: d.whatsapp });
-      /* El CRM usa utm_content para saber de qué lead es la reserva. */
+      const q = new URLSearchParams({ name: d.nombre, email: d.email });
+      /* El CRM usa utm_content para unir la reserva con el lead del formulario, aunque
+         la persona ponga otro mail: el WhatsApp, el producto y la cantidad ya están ahí. */
       if (d.lead) q.set('utm_content', d.lead);
       document.getElementById('agbtn').href += '?' + q.toString().replace(/\+/g, '%20');
     }
