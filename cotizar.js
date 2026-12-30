@@ -71,6 +71,58 @@ function sortearCamino(data){
 }
 const gradeOf = s => s >= 9 ? "A" : (s >= 5 ? "B" : "C");   // máximo 12
 
+/* ========================= de dónde viene la visita ========================= */
+/* Se guarda en el navegador y viaja con el formulario, aunque la persona recorra
+   varias páginas o vuelva otro día. Manda la última llegada identificada de los
+   últimos 30 días: entrar directo después no la borra.
+   Los nombres de canal los usa el CRM para etiquetar: no renombrarlos. */
+const CLAVE_ORIGEN = 'alipro_origen', DIAS_ORIGEN = 30;
+
+function canalDe(q, host, ua){
+  const fuente = (q.get('utm_source') || '').toLowerCase(), medio = (q.get('utm_medium') || '').toLowerCase();
+  const pago = /cpc|ppc|cpm|paid|pago|ads|anuncio/.test(medio);
+  const redDe = v => /instagram|(^|[^a-z])ig([^a-z]|$)/.test(v) ? 'Instagram' : (/facebook|(^|[^a-z])fb([^a-z]|$)/.test(v) ? 'Facebook' : 'Facebook o Instagram');
+  const deMeta = v => /(^|[^a-z])(facebook|instagram|fb|ig|meta|messenger|threads)([^a-z]|$)/.test(v);
+  if(q.get('gclid') || q.get('gbraid') || q.get('wbraid')) return 'Google Ads';
+  if(fuente){
+    if(/google/.test(fuente)) return pago ? 'Google Ads' : (medio === 'organic' ? 'Buscador' : 'Otro');
+    if(deMeta(fuente)) return pago ? 'Meta Ads' : redDe(fuente);
+    return 'Otro';
+  }
+  /* fbclid viene en anuncios y también en publicaciones: sin utm no se distinguen */
+  if(deMeta(host)) return redDe(host);
+  if(/Instagram/.test(ua)) return 'Instagram';
+  if(/FBAN|FBAV/.test(ua)) return 'Facebook';
+  if(q.get('fbclid')) return 'Facebook o Instagram';
+  if(/(^|\.)(google|bing|duckduckgo|ecosia)\.|(^|\.)search\.yahoo\.|googlequicksearchbox/.test(host)) return 'Buscador';
+  return host ? 'Otro' : 'Directo';
+}
+
+function detectarOrigen(){
+  const q = new URLSearchParams(location.search);
+  let host = '';
+  try{ host = document.referrer ? new URL(document.referrer).hostname.toLowerCase() : ''; }catch(e){ /* referente raro */ }
+  if(host.replace(/^www\./,'') === location.hostname.replace(/^www\./,'')) host = '';   // navegación interna
+  const o = { canal_origen: canalDe(q, host, navigator.userAgent || '') };
+  ['utm_source','utm_medium','utm_campaign','utm_content','utm_term','gclid','gbraid','wbraid','fbclid'].forEach(k => {
+    const v = q.get(k); if(v) o[k] = v.slice(0, 300);
+  });
+  if(host) o.referente = host;
+  o.pagina_entrada = location.pathname;
+  return o;
+}
+
+let origenVisita = { canal_origen: 'Directo', pagina_entrada: location.pathname };
+try{
+  origenVisita = detectarOrigen();
+  const previo = JSON.parse(localStorage.getItem(CLAVE_ORIGEN) || 'null');
+  const vigente = previo && previo.o && Date.now() - previo.t < DIAS_ORIGEN * 864e5;
+  /* sin parámetros ni referente no hay dato nuevo (o es navegación interna): vale lo guardado */
+  const sinDato = !origenVisita.referente && !Object.keys(origenVisita).some(k => /^utm_|clid$|^[gw]braid$/.test(k));
+  if(sinDato && vigente) origenVisita = previo.o;
+  else localStorage.setItem(CLAVE_ORIGEN, JSON.stringify({ t: Date.now(), o: origenVisita }));
+}catch(e){ /* sin localStorage vale lo de esta página */ }
+
 /* ========================= configuración por página ========================= */
 const esc = v => String(v == null ? '' : v)
   .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -436,6 +488,7 @@ function comportamiento(sec, cfg){
                 + (SCORE.situacion[situacion]||0);
 
     const data = {
+      ...origenVisita,
       lead_grade: gradeOf(score), lead_score: score,
       nombre: f.nombre.value.trim(), empresa: f.empresa.value.trim(),
       whatsapp: f.wa.value.trim(), email: f.email.value.trim(),
@@ -482,6 +535,7 @@ function comportamiento(sec, cfg){
       '\nCuenta con la inversión inicial: ' + data.inversionEstimada +
       '\nPlazo: ' + plazo + '\nSituación: ' + situacion +
       '\nSegmento: ' + data.segmento +
+      '\nLlegó desde: ' + data.canal_origen +
       '\n\nMensaje: ' + (data.mensaje || '—')
     );
     const asunto = encodeURIComponent('[' + data.lead_grade + '] Cotización ' +
