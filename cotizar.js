@@ -216,9 +216,9 @@ campoProducto(cfg) + '\n' +
 '\n' +
 '<div class="avisobob" id="avisobob" hidden>\n' +
 '<b>Antes de seguir, esto es importante</b>\n' +
-'<p>La bobina impresa tiene un <b>mínimo de 300 kg</b> —150 kg por cada uno de dos diseños—, porque es lo mínimo que imprime una flexográfica. Esos 300 kg rinden <b>unos 100.000 alfajores</b>, quedan guardados en nuestra planta y los vamos usando en cada producción que nos pidas.</p>\n' +
+'<p>La bobina impresa tiene un <b>mínimo de 100 kg</b> —50 kg por sabor: mitad para el blanco y mitad para el negro—, porque es lo mínimo que imprime una flexográfica. Esos 100 kg rinden <b>unos 95.000 alfajores</b>, quedan guardados en nuestra planta y los vamos usando en cada producción que nos pidas.</p>\n' +
 '<!-- MONTO BOBINA: si cambia, actualizar acá, en packaging.html (tarjeta "Opción B" y nota), en preguntas-frecuentes.html (respuesta sobre marca impresa y su JSON-LD) y en fason/alfajores.html -->\n' +
-'<p class="montobob">Inversión inicial aproximada: <b>$3.000.000</b> por única vez — unos <b>$30 por alfajor</b> sobre las primeras 100.000 unidades.<span class="ref">Valores de referencia a julio 2026. Te confirmamos el importe vigente junto con la cotización.</span></p>\n' +
+'<p class="montobob">Inversión inicial aproximada: <b>$3.000.000</b> por única vez — unos <b>$32 por alfajor</b> sobre las primeras 95.000 unidades.<span class="ref">Valores de referencia a julio 2026. Te confirmamos el importe vigente junto con la cotización.</span></p>\n' +
 '<label class="chk"><input type="checkbox" name="acepta_bobina" id="acepta_bobina"><span>Entiendo que el packaging con mi marca requiere una inversión inicial de aproximadamente <b>$3.000.000</b> en bobina</span></label>\n' +
 '<div class="err">Confirmá que entendés la inversión inicial, o elegí film cristal.</div>\n' +
 '</div>\n' +
