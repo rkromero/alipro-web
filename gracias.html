@@ -97,9 +97,12 @@ src="https://www.facebook.com/tr?id=2052368965371220&ev=PageView&noscript=1"/></
 <script>
 /* Mismo número que el resto del sitio. Si lo cambiás allá, cambialo acá. */
 const WHATSAPP = "5491178243412";
+/* Referencia de origen que arma cotizar.js (ver refWeb): el CRM la lee y la borra del mensaje. */
+let ref = '';
+try { ref = sessionStorage.getItem('alipro_ref') || ''; } catch (e) { /* sin referencia el mensaje sale igual */ }
 document.getElementById('wabtn').href =
   'https://wa.me/' + WHATSAPP + '?text=' +
-  encodeURIComponent('Hola ALIPRO, acabo de enviar el formulario de cotización desde la web.');
+  encodeURIComponent('Hola ALIPRO, acabo de enviar el formulario de cotización desde la web.' + (ref ? ' ' + ref : ''));
 
 /* Mensaje distinto según el grado del lead, sin decirle nunca su calificación. */
 const g = new URLSearchParams(location.search).get('g');

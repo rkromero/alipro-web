@@ -123,6 +123,17 @@ try{
   else localStorage.setItem(CLAVE_ORIGEN, JSON.stringify({ t: Date.now(), o: origenVisita }));
 }catch(e){ /* sin localStorage vale lo de esta página */ }
 
+/* Referencia que viaja en el mensaje de los botones de WhatsApp: "[Ref. web: GA busqueda-fason]".
+   Es lo único que permite saber en el CRM que el chat salió de la web y de qué anuncio.
+   El CRM la lee y la borra del mensaje (lib/leads/canal.ts en mimibot): no cambiar
+   el formato ni los códigos sin cambiarlos allá. */
+const CODIGO_CANAL = {'Google Ads':'GA','Meta Ads':'MA','Facebook':'FB','Instagram':'IG',
+  'Facebook o Instagram':'FI','Buscador':'BU','Directo':'DI','Otro':'OT'};
+function refWeb(){
+  const camp = String(origenVisita.utm_campaign || '').replace(/[\[\]\s]+/g, ' ').trim().slice(0, 100).trim();
+  return '[Ref. web: ' + (CODIGO_CANAL[origenVisita.canal_origen] || 'OT') + (camp ? ' ' + camp : '') + ']';
+}
+
 /* ========================= configuración por página ========================= */
 const esc = v => String(v == null ? '' : v)
   .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -397,21 +408,21 @@ function comportamiento(sec, cfg){
     }
   }catch(e){ /* la botonera es accesoria */ }
 
-  const wabtn = document.getElementById('wabtn');
+  /* el botón flotante y el número que figura al lado del formulario */
+  const linksWA = [document.getElementById('wabtn'), sec.querySelector('.fdatos a[href*="wa.me"]')].filter(Boolean);
   function armarWA(){
-    if(!wabtn) return;
     const cant = marcado('cantidad');
     let t;
     if(fijo){
-      t = 'Hola ALIPRO, quiero cotizar producción de ' + plural(cfg.producto) + ' a fason.';
+      t = 'Hola ALIPRO, quiero cotizar producción de ' + plural(cfg.producto) + ' a fason. ' + refWeb();
       t += '\nVariante: ' + (marcado('variante') || '');
     } else {
       const prod = f.producto.value || '';
-      t = 'Hola ALIPRO, quiero cotizar producción a fason.';
+      t = 'Hola ALIPRO, quiero cotizar producción a fason. ' + refWeb();
       if(prod) t += '\nProducto: ' + prod;
     }
     t += '\nVolumen mensual estimado: ' + (cant || '');
-    wabtn.href = 'https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent(t);
+    linksWA.forEach(a => { a.href = 'https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent(t); });
   }
   armarWA();
   f.addEventListener('change', armarWA);
@@ -460,6 +471,7 @@ function comportamiento(sec, cfg){
       const agenda = data.camino === 'reunion';
       /* Los datos para completar la agenda van por sessionStorage, nunca en la URL. */
       try{
+        sessionStorage.setItem('alipro_ref', refWeb());   // para el botón de WhatsApp de /gracias
         if(agenda) sessionStorage.setItem('alipro_agenda', JSON.stringify({
           nombre: data.nombre, email: data.email, lead: leadId || ''
         }));
